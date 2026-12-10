@@ -10,7 +10,7 @@ class Settings:
         default_factory=lambda: os.getenv("DATABASE_URL", "sqlite:///./event_booking.db")
     )
     jwt_secret: str = field(
-        default_factory=lambda: os.getenv("JWT_SECRET", "change-me-in-production")
+        default_factory=lambda: os.getenv("JWT_SECRET", "dev-only-secret-change-me-in-production-please")
     )
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = 60 * 12

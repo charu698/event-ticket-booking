@@ -12,6 +12,10 @@ class DomainError(Exception):
         self.message = message
 
 
+class AuthenticationError(DomainError):
+    status_code = 401
+
+
 class ConflictError(DomainError):
     status_code = 409
 

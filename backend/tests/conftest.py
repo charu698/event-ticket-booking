@@ -1,5 +1,11 @@
+import warnings
+
 import pytest
-from fastapi.testclient import TestClient
+
+with warnings.catch_warnings():
+    # Starlette warns about httpx at import time; it is not actionable for this project.
+    warnings.simplefilter("ignore")
+    from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import create_app
@@ -9,7 +15,7 @@ from app.main import create_app
 def settings(tmp_path):
     return Settings(
         database_url=f"sqlite:///{tmp_path / 'test.db'}",
-        jwt_secret="test-secret",
+        jwt_secret="test-secret-key-that-is-at-least-32-bytes",
     )
 
 
