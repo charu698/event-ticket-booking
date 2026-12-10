@@ -4,8 +4,8 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.clock import as_naive_utc
-from app.errors import ValidationError
-from app.models import Booking, Event, User
+from app.errors import NotFoundError, PermissionDeniedError, ValidationError
+from app.models import Booking, BookingStatus, Event, User
 from app.services.event_service import EventService
 
 
@@ -52,3 +52,19 @@ class BookingService:
             .order_by(Booking.booked_at.desc(), Booking.id.desc())
         )
         return list(self.db.scalars(query))
+
+    def cancel(self, user: User, booking_id: int, now: datetime) -> Booking:
+        booking = self.db.get(Booking, booking_id)
+        if booking is None:
+            raise NotFoundError("Booking not found")
+        if booking.user_id != user.id:
+            raise PermissionDeniedError("You can only cancel your own bookings")
+        if booking.status == BookingStatus.CANCELLED:
+            raise ValidationError("This booking is already cancelled")
+        if booking.event.starts_at <= as_naive_utc(now):
+            raise ValidationError("Bookings cannot be cancelled after the event has started")
+
+        booking.status = BookingStatus.CANCELLED
+        booking.event.seats_available += booking.tickets
+        self.db.commit()
+        return booking

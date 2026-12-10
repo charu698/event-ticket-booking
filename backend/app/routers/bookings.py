@@ -30,3 +30,13 @@ def my_bookings(
     service: BookingService = Depends(get_booking_service),
 ):
     return service.list_for_user(user)
+
+
+@router.post("/bookings/{booking_id}/cancel", response_model=BookingOut)
+def cancel_booking(
+    booking_id: int,
+    user: User = Depends(get_current_user),
+    service: BookingService = Depends(get_booking_service),
+    clock: Callable[[], datetime] = Depends(get_clock),
+):
+    return service.cancel(user, booking_id, clock())
