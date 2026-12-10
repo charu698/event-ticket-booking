@@ -20,6 +20,10 @@ class PermissionDeniedError(DomainError):
     status_code = 403
 
 
+class NotFoundError(DomainError):
+    status_code = 404
+
+
 class ConflictError(DomainError):
     status_code = 409
 
