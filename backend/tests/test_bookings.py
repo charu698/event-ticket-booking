@@ -188,3 +188,25 @@ def test_add_seats_requires_admin(client, user_headers, event):
 
 def test_add_seats_to_unknown_event_returns_404(client, admin_headers, clock):
     assert _add_seats(client, admin_headers, 999, 5).status_code == 404
+
+
+def test_booking_fails_cleanly_when_seats_are_taken_concurrently(
+    client, app, user_headers, event, monkeypatch
+):
+    from app.services.event_service import EventService
+
+    monkeypatch.setattr(EventService, "reserve_seats", lambda self, event, seats: False)
+
+    response = _book(client, user_headers, event["id"], 2)
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Those seats were just taken, please try again"
+    assert client.get("/api/bookings/me", headers=user_headers).json() == []
+
+
+def test_deleting_an_event_removes_its_bookings(client, admin_headers, user_headers, event):
+    _book(client, user_headers, event["id"], 2)
+
+    client.delete(f"/api/events/{event['id']}", headers=admin_headers)
+
+    assert client.get("/api/bookings/me", headers=user_headers).json() == []
