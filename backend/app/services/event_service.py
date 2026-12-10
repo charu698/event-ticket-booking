@@ -40,21 +40,22 @@ class EventService:
         self.db.commit()
 
     def list_upcoming(self, now: datetime) -> list[Event]:
-        query = (
-            select(Event)
-            .where(Event.starts_at > as_naive_utc(now))
-            .order_by(Event.starts_at, Event.id)
-        )
-        return list(self.db.scalars(query))
+        return self.search(EventFilters(), now)
 
     def search(self, filters: EventFilters, now: datetime) -> list[Event]:
-        if (
-            filters.min_price is not None
-            and filters.max_price is not None
-            and filters.min_price > filters.max_price
-        ):
+        self._validate_ranges(filters)
+        conditions = [Event.starts_at > as_naive_utc(now), *self._conditions_for(filters)]
+        query = select(Event).where(*conditions).order_by(Event.starts_at, Event.id)
+        return list(self.db.scalars(query))
+
+    @staticmethod
+    def _validate_ranges(filters: EventFilters) -> None:
+        if None not in (filters.min_price, filters.max_price) and filters.min_price > filters.max_price:
             raise ValidationError("min_price cannot be greater than max_price")
-        conditions = [Event.starts_at > as_naive_utc(now)]
+
+    @staticmethod
+    def _conditions_for(filters: EventFilters) -> list:
+        conditions = []
         if filters.name:
             conditions.append(Event.name.ilike(f"%{filters.name}%"))
         if filters.venue:
@@ -69,8 +70,7 @@ class EventService:
             conditions.append(Event.price >= filters.min_price)
         if filters.max_price is not None:
             conditions.append(Event.price <= filters.max_price)
-        query = select(Event).where(*conditions).order_by(Event.starts_at, Event.id)
-        return list(self.db.scalars(query))
+        return conditions
 
     @staticmethod
     def _apply(event: Event, data: EventInput) -> None:
