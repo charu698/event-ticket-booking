@@ -12,6 +12,10 @@ class DomainError(Exception):
         self.message = message
 
 
+class ValidationError(DomainError):
+    status_code = 400
+
+
 class AuthenticationError(DomainError):
     status_code = 401
 

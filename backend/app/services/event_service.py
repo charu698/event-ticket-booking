@@ -4,9 +4,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.clock import as_naive_utc
-from app.errors import ConflictError, NotFoundError
+from app.errors import ConflictError, NotFoundError, ValidationError
 from app.models import Event
-from app.schemas import EventInput
+from app.schemas import EventFilters, EventInput
 
 
 class EventService:
@@ -45,6 +45,31 @@ class EventService:
             .where(Event.starts_at > as_naive_utc(now))
             .order_by(Event.starts_at, Event.id)
         )
+        return list(self.db.scalars(query))
+
+    def search(self, filters: EventFilters, now: datetime) -> list[Event]:
+        if (
+            filters.min_price is not None
+            and filters.max_price is not None
+            and filters.min_price > filters.max_price
+        ):
+            raise ValidationError("min_price cannot be greater than max_price")
+        conditions = [Event.starts_at > as_naive_utc(now)]
+        if filters.name:
+            conditions.append(Event.name.ilike(f"%{filters.name}%"))
+        if filters.venue:
+            conditions.append(Event.venue.ilike(f"%{filters.venue}%"))
+        if filters.category:
+            conditions.append(Event.category == filters.category)
+        if filters.date_from:
+            conditions.append(Event.starts_at >= as_naive_utc(filters.date_from))
+        if filters.date_to:
+            conditions.append(Event.starts_at <= as_naive_utc(filters.date_to))
+        if filters.min_price is not None:
+            conditions.append(Event.price >= filters.min_price)
+        if filters.max_price is not None:
+            conditions.append(Event.price <= filters.max_price)
+        query = select(Event).where(*conditions).order_by(Event.starts_at, Event.id)
         return list(self.db.scalars(query))
 
     @staticmethod

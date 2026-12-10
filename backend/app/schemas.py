@@ -57,3 +57,13 @@ class EventOut(BaseModel):
     @field_serializer("starts_at")
     def _serialize_starts_at(self, value: datetime) -> datetime:
         return as_aware_utc(value)
+
+
+class EventFilters(BaseModel):
+    name: str | None = None
+    venue: str | None = None
+    category: Category | None = None
+    date_from: datetime | None = None
+    date_to: datetime | None = None
+    min_price: float | None = Field(default=None, ge=0)
+    max_price: float | None = Field(default=None, ge=0)

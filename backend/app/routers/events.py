@@ -1,10 +1,12 @@
 from collections.abc import Callable
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, Response, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.dependencies import get_clock, get_current_user, get_event_service, require_admin
-from app.schemas import EventInput, EventOut
+from app.schemas import EventFilters, EventInput, EventOut
 from app.services.event_service import EventService
 
 router = APIRouter(prefix="/api/events", tags=["events"])
@@ -16,6 +18,15 @@ def list_upcoming_events(
     clock: Callable[[], datetime] = Depends(get_clock),
 ):
     return service.list_upcoming(clock())
+
+
+@router.get("/search", response_model=list[EventOut], dependencies=[Depends(get_current_user)])
+def search_events(
+    filters: Annotated[EventFilters, Query()],
+    service: EventService = Depends(get_event_service),
+    clock: Callable[[], datetime] = Depends(get_clock),
+):
+    return service.search(filters, clock())
 
 
 @router.post(
