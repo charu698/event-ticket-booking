@@ -17,3 +17,7 @@ coverage/
 .vscode/
 .idea/
 .env
+
+# Local tooling and demo credentials
+.claude/
+*.local.txt
