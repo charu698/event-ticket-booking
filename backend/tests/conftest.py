@@ -28,3 +28,14 @@ def app(settings):
 def client(app):
     with TestClient(app) as test_client:
         yield test_client
+
+
+def register_and_login(client, email: str, password: str = "secret123") -> dict[str, str]:
+    """Register a user, log in, and return the Authorization header for them."""
+    client.post(
+        "/api/auth/register", json={"name": email.split("@")[0], "email": email, "password": password}
+    )
+    token = client.post("/api/auth/login", json={"email": email, "password": password}).json()[
+        "access_token"
+    ]
+    return {"Authorization": f"Bearer {token}"}

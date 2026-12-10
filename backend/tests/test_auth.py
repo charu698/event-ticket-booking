@@ -24,9 +24,7 @@ def test_register_rejects_duplicate_email(client):
 
 
 def _register(client, email="asha@example.com", password="secret123"):
-    client.post(
-        "/api/auth/register", json={"name": "Asha", "email": email, "password": password}
-    )
+    client.post("/api/auth/register", json={"name": "Asha", "email": email, "password": password})
 
 
 def test_login_returns_bearer_token_and_user(client):
