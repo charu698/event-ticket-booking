@@ -98,3 +98,58 @@ def test_my_bookings_lists_only_my_bookings_newest_first(client, user_headers, e
 
     assert response.status_code == 200
     assert [b["tickets"] for b in response.json()] == [2, 1]
+
+
+def _booking(client, headers, event_id, tickets=2) -> dict:
+    return _book(client, headers, event_id, tickets).json()
+
+
+def test_owner_can_cancel_booking_and_seats_are_returned(client, user_headers, event):
+    booking = _booking(client, user_headers, event["id"], 4)
+
+    response = client.post(f"/api/bookings/{booking['id']}/cancel", headers=user_headers)
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "cancelled"
+    assert _seats_left(client, user_headers, event["id"]) == 10
+
+
+def test_only_the_booking_owner_can_cancel(client, user_headers, event):
+    booking = _booking(client, user_headers, event["id"])
+    other_headers = register_and_login(client, "other@example.com")
+
+    response = client.post(f"/api/bookings/{booking['id']}/cancel", headers=other_headers)
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "You can only cancel your own bookings"
+    assert _seats_left(client, user_headers, event["id"]) == 8
+
+
+def test_booking_cannot_be_cancelled_twice(client, user_headers, event):
+    booking = _booking(client, user_headers, event["id"])
+    client.post(f"/api/bookings/{booking['id']}/cancel", headers=user_headers)
+
+    response = client.post(f"/api/bookings/{booking['id']}/cancel", headers=user_headers)
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "This booking is already cancelled"
+    assert _seats_left(client, user_headers, event["id"]) == 10
+
+
+def test_booking_cannot_be_cancelled_after_event_starts(
+    client, admin_headers, user_headers, event, clock
+):
+    booking = _booking(client, user_headers, event["id"])
+    clock.advance(days=60)
+
+    response = client.post(f"/api/bookings/{booking['id']}/cancel", headers=user_headers)
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Bookings cannot be cancelled after the event has started"
+
+
+def test_cancel_unknown_booking_returns_404(client, user_headers, clock):
+    response = client.post("/api/bookings/999/cancel", headers=user_headers)
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Booking not found"
