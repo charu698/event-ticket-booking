@@ -11,6 +11,7 @@ from app.errors import AuthenticationError, PermissionDeniedError
 from app.models import User
 from app.security import decode_access_token
 from app.services.auth_service import AuthService
+from app.services.booking_service import BookingService
 from app.services.event_service import EventService
 
 _bearer = HTTPBearer(auto_error=False)
@@ -40,6 +41,12 @@ def get_auth_service(
 
 def get_event_service(db: Session = Depends(get_db)) -> EventService:
     return EventService(db)
+
+
+def get_booking_service(
+    db: Session = Depends(get_db), events: EventService = Depends(get_event_service)
+) -> BookingService:
+    return BookingService(db, events)
 
 
 def get_current_user(

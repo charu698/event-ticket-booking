@@ -1,8 +1,8 @@
 import enum
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Enum, Float, Integer, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import Boolean, DateTime, Enum, Float, ForeignKey, Integer, String
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
@@ -15,6 +15,10 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+def _enum_values(enum_class: type[enum.Enum]) -> list[str]:
+    return [member.value for member in enum_class]
 
 
 class Category(str, enum.Enum):
@@ -31,7 +35,32 @@ class Event(Base):
     code: Mapped[str] = mapped_column(String(50), unique=True, index=True)
     name: Mapped[str] = mapped_column(String(200))
     venue: Mapped[str] = mapped_column(String(200))
-    category: Mapped[Category] = mapped_column(Enum(Category, values_callable=lambda e: [c.value for c in e]))
+    category: Mapped[Category] = mapped_column(Enum(Category, values_callable=_enum_values))
     starts_at: Mapped[datetime] = mapped_column(DateTime, index=True)
     price: Mapped[float] = mapped_column(Float)
     seats_available: Mapped[int] = mapped_column(Integer)
+
+    bookings: Mapped[list["Booking"]] = relationship(
+        back_populates="event", cascade="all, delete-orphan"
+    )
+
+
+class BookingStatus(str, enum.Enum):
+    CONFIRMED = "confirmed"
+    CANCELLED = "cancelled"
+
+
+class Booking(Base):
+    __tablename__ = "bookings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"), index=True)
+    tickets: Mapped[int] = mapped_column(Integer)
+    total_price: Mapped[float] = mapped_column(Float)
+    booked_at: Mapped[datetime] = mapped_column(DateTime)
+    status: Mapped[BookingStatus] = mapped_column(
+        Enum(BookingStatus, values_callable=_enum_values), default=BookingStatus.CONFIRMED
+    )
+
+    event: Mapped[Event] = relationship(back_populates="bookings")

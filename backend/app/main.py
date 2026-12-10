@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import Settings
 from app.database import build_session_factory
 from app.errors import register_error_handlers
-from app.routers import auth, events
+from app.routers import auth, bookings, events
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -23,4 +23,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_error_handlers(app)
     app.include_router(auth.router)
     app.include_router(events.router)
+    app.include_router(bookings.router)
     return app
