@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { UNAUTHORIZED_EVENT } from "../api/client";
 import { authApi } from "../api/endpoints";
 import { tokenStorage } from "../lib/tokenStorage";
 import type { User } from "../types";
@@ -24,6 +25,12 @@ function storedUser(): User | null {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(storedUser);
+
+  useEffect(() => {
+    const signOut = () => setUser(null);
+    window.addEventListener(UNAUTHORIZED_EVENT, signOut);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, signOut);
+  }, []);
 
   const login = useCallback(async (email: string, password: string) => {
     const response = await authApi.login(email, password);

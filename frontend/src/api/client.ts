@@ -1,5 +1,8 @@
 import { tokenStorage } from "../lib/tokenStorage";
 
+/** Fired when a signed-in request is rejected, so the app can return to the login page. */
+export const UNAUTHORIZED_EVENT = "tickethub:unauthorized";
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
@@ -42,6 +45,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   const text = await response.text();
   const data = text ? JSON.parse(text) : undefined;
+  if (response.status === 401 && token) {
+    tokenStorage.clear();
+    window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+  }
   if (!response.ok) throw new ApiError(response.status, errorMessage(data?.detail, response.status));
   return data as T;
 }
