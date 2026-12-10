@@ -52,6 +52,8 @@ class EventService:
     def _validate_ranges(filters: EventFilters) -> None:
         if None not in (filters.min_price, filters.max_price) and filters.min_price > filters.max_price:
             raise ValidationError("min_price cannot be greater than max_price")
+        if None not in (filters.date_from, filters.date_to) and filters.date_from > filters.date_to:
+            raise ValidationError("date_from cannot be after date_to")
 
     @staticmethod
     def _conditions_for(filters: EventFilters) -> list:
