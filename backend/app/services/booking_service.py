@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.clock import as_naive_utc
-from app.errors import NotFoundError, PermissionDeniedError, ValidationError
+from app.errors import ConflictError, NotFoundError, PermissionDeniedError, ValidationError
 from app.models import Booking, BookingStatus, User
 from app.services.event_service import EventService
 
@@ -25,7 +25,7 @@ class BookingService:
 
         if not self.events.reserve_seats(event, tickets):
             self.db.rollback()
-            raise ValidationError("Not enough seats are available")
+            raise ConflictError("Those seats were just taken, please try again")
 
         booking = Booking(
             user_id=user.id,
