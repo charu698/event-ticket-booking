@@ -69,7 +69,11 @@ class EventFilters(BaseModel):
     max_price: float | None = Field(default=None, ge=0)
 
 
-TICKETS_ERROR = "Tickets must be a whole number of at least 1"
+def _require_positive_whole_number(value, label: str) -> int:
+    """Reject floats, strings and booleans instead of silently coercing them."""
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise ValueError(f"{label} must be a whole number of at least 1")
+    return value
 
 
 class BookingRequest(BaseModel):
@@ -77,10 +81,17 @@ class BookingRequest(BaseModel):
 
     @field_validator("tickets", mode="before")
     @classmethod
-    def _whole_positive_number(cls, value):
-        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-            raise ValueError(TICKETS_ERROR)
-        return value
+    def _validate_tickets(cls, value):
+        return _require_positive_whole_number(value, "Tickets")
+
+
+class AddSeatsRequest(BaseModel):
+    seats: int
+
+    @field_validator("seats", mode="before")
+    @classmethod
+    def _validate_seats(cls, value):
+        return _require_positive_whole_number(value, "Seats")
 
 
 class BookingOut(BaseModel):

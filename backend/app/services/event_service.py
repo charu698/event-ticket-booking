@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.clock import as_naive_utc
@@ -38,6 +38,17 @@ class EventService:
     def delete(self, event_id: int) -> None:
         self.db.delete(self.get(event_id))
         self.db.commit()
+
+    def add_seats(self, event_id: int, seats: int) -> Event:
+        event = self.get(event_id)
+        self.db.execute(
+            update(Event)
+            .where(Event.id == event.id)
+            .values(seats_available=Event.seats_available + seats)
+        )
+        self.db.commit()
+        self.db.refresh(event)
+        return event
 
     def list_upcoming(self, now: datetime) -> list[Event]:
         return self.search(EventFilters(), now)

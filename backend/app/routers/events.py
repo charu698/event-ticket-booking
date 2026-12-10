@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.dependencies import get_clock, get_current_user, get_event_service, require_admin
-from app.schemas import EventFilters, EventInput, EventOut
+from app.schemas import AddSeatsRequest, EventFilters, EventInput, EventOut
 from app.services.event_service import EventService
 
 router = APIRouter(prefix="/api/events", tags=["events"])
@@ -52,3 +52,12 @@ def update_event(
 def delete_event(event_id: int, service: EventService = Depends(get_event_service)):
     service.delete(event_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/{event_id}/add-seats", response_model=EventOut, dependencies=[Depends(require_admin)]
+)
+def add_seats(
+    event_id: int, data: AddSeatsRequest, service: EventService = Depends(get_event_service)
+):
+    return service.add_seats(event_id, data.seats)
