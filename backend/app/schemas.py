@@ -1,4 +1,9 @@
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_serializer
+
+from app.clock import as_aware_utc
+from app.models import Category
 
 
 class UserCreate(BaseModel):
@@ -25,3 +30,30 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserOut
+
+
+class EventCreate(BaseModel):
+    code: str = Field(min_length=1, max_length=50)
+    name: str = Field(min_length=1, max_length=200)
+    venue: str = Field(min_length=1, max_length=200)
+    category: Category
+    starts_at: datetime
+    price: float = Field(ge=0)
+    seats_available: int = Field(ge=0)
+
+
+class EventOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    code: str
+    name: str
+    venue: str
+    category: Category
+    starts_at: datetime
+    price: float
+    seats_available: int
+
+    @field_serializer("starts_at")
+    def _serialize_starts_at(self, value: datetime) -> datetime:
+        return as_aware_utc(value)

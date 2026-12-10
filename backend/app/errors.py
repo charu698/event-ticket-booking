@@ -16,6 +16,10 @@ class AuthenticationError(DomainError):
     status_code = 401
 
 
+class PermissionDeniedError(DomainError):
+    status_code = 403
+
+
 class ConflictError(DomainError):
     status_code = 409
 
