@@ -4,6 +4,7 @@ from datetime import datetime
 from sqlalchemy import Boolean, DateTime, Enum, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.clock import as_naive_utc
 from app.database import Base
 
 
@@ -43,6 +44,9 @@ class Event(Base):
     bookings: Mapped[list["Booking"]] = relationship(
         back_populates="event", cascade="all, delete-orphan"
     )
+
+    def has_started(self, now: datetime) -> bool:
+        return self.starts_at <= as_naive_utc(now)
 
 
 class BookingStatus(str, enum.Enum):

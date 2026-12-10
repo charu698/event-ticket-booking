@@ -41,14 +41,26 @@ class EventService:
 
     def add_seats(self, event_id: int, seats: int) -> Event:
         event = self.get(event_id)
+        self.release_seats(event, seats)
+        self.db.commit()
+        self.db.refresh(event)
+        return event
+
+    def reserve_seats(self, event: Event, seats: int) -> bool:
+        """Atomically take seats; False if another request took them first."""
+        result = self.db.execute(
+            update(Event)
+            .where(Event.id == event.id, Event.seats_available >= seats)
+            .values(seats_available=Event.seats_available - seats)
+        )
+        return result.rowcount == 1
+
+    def release_seats(self, event: Event, seats: int) -> None:
         self.db.execute(
             update(Event)
             .where(Event.id == event.id)
             .values(seats_available=Event.seats_available + seats)
         )
-        self.db.commit()
-        self.db.refresh(event)
-        return event
 
     def list_upcoming(self, now: datetime) -> list[Event]:
         return self.search(EventFilters(), now)
