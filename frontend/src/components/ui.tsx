@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 import { useId } from "react";
 
-type Variant = "primary" | "secondary" | "danger" | "ghost";
+type Variant = "primary" | "secondary" | "danger" | "ghost" | "dangerGhost";
 
 const variants: Record<Variant, string> = {
   primary:
@@ -10,6 +10,7 @@ const variants: Record<Variant, string> = {
     "bg-white text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 disabled:text-slate-400",
   danger: "bg-rose-600 text-white shadow-sm hover:bg-rose-500 disabled:bg-rose-300",
   ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+  dangerGhost: "text-rose-600 hover:bg-rose-50 hover:text-rose-700",
 };
 
 export function Button({

@@ -155,7 +155,7 @@ export default function AdminEventsPage() {
                       <Button variant="ghost" className="px-3 py-1.5" onClick={() => setEditing({ mode: "edit", event })}>
                         Edit
                       </Button>
-                      <Button variant="ghost" className="px-3 py-1.5 text-rose-600 hover:bg-rose-50 hover:text-rose-700" onClick={() => remove(event)}>
+                      <Button variant="dangerGhost" className="px-3 py-1.5" onClick={() => remove(event)}>
                         Delete
                       </Button>
                     </div>
