@@ -32,7 +32,7 @@ class TokenResponse(BaseModel):
     user: UserOut
 
 
-class EventCreate(BaseModel):
+class EventInput(BaseModel):
     code: str = Field(min_length=1, max_length=50)
     name: str = Field(min_length=1, max_length=200)
     venue: str = Field(min_length=1, max_length=200)

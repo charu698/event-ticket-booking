@@ -4,7 +4,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, Response, status
 
 from app.dependencies import get_clock, get_current_user, get_event_service, require_admin
-from app.schemas import EventCreate, EventOut
+from app.schemas import EventInput, EventOut
 from app.services.event_service import EventService
 
 router = APIRouter(prefix="/api/events", tags=["events"])
@@ -24,13 +24,13 @@ def list_upcoming_events(
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(require_admin)],
 )
-def create_event(data: EventCreate, service: EventService = Depends(get_event_service)):
+def create_event(data: EventInput, service: EventService = Depends(get_event_service)):
     return service.create(data)
 
 
 @router.put("/{event_id}", response_model=EventOut, dependencies=[Depends(require_admin)])
 def update_event(
-    event_id: int, data: EventCreate, service: EventService = Depends(get_event_service)
+    event_id: int, data: EventInput, service: EventService = Depends(get_event_service)
 ):
     return service.update(event_id, data)
 
