@@ -74,3 +74,13 @@ def test_search_rejects_inverted_price_range(client, user_headers, seeded):
 
 def test_search_requires_authentication(client, seeded):
     assert client.get("/api/events/search").status_code == 401
+
+
+def test_search_rejects_inverted_date_range(client, user_headers, seeded):
+    response = client.get(
+        "/api/events/search",
+        params={"date_from": "2027-05-01T00:00:00Z", "date_to": "2027-01-01T00:00:00Z"},
+        headers=user_headers,
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"] == "date_from cannot be after date_to"
