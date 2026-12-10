@@ -1,14 +1,18 @@
-const rupees = new Intl.NumberFormat("en-IN", {
+const wholeRupees = new Intl.NumberFormat("en-IN", {
   style: "currency",
   currency: "INR",
-  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+});
+
+const rupeesAndPaise = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
 
 export function formatPrice(amount: number): string {
-  const text = rupees.format(amount);
-  // Show paise with two digits (₹49.50, not ₹49.5) while whole amounts stay short.
-  return Number.isInteger(amount) ? text : rupees.format(amount).replace(/\.(\d)$/, ".$10");
+  return (Number.isInteger(amount) ? wholeRupees : rupeesAndPaise).format(amount);
 }
 
 export function formatDateTime(iso: string): string {
