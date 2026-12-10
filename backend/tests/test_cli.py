@@ -48,3 +48,13 @@ def test_seed_adds_demo_events_once(settings):
         upcoming = session.scalar(select(func.count(Event.id)).where(Event.starts_at > now.replace(tzinfo=None)))
     assert count >= 6
     assert upcoming == count
+
+
+def test_create_admin_rejects_emails_the_login_endpoint_would_refuse(settings):
+    import pytest
+
+    with pytest.raises(SystemExit, match="not a valid email"):
+        main(["create-admin", "--email", "admin@tickethub.local", "--password", "secret123"], settings)
+
+    with _session_factory(settings)() as session:
+        assert session.scalar(select(func.count(User.id))) == 0
