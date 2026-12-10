@@ -7,6 +7,8 @@
 import argparse
 from datetime import datetime, timedelta
 
+from pydantic import EmailStr, TypeAdapter
+from pydantic import ValidationError as PydanticValidationError
 from sqlalchemy import func, select
 
 from app.clock import as_naive_utc, utc_now
@@ -26,9 +28,17 @@ DEMO_EVENTS = [
 ]
 
 
+def _validated_email(email: str) -> str:
+    """Apply the same email rules as the API so the admin can actually log in."""
+    try:
+        return TypeAdapter(EmailStr).validate_python(email).lower()
+    except PydanticValidationError:
+        raise SystemExit(f"{email} is not a valid email address") from None
+
+
 def create_admin(session_factory, email: str, password: str, name: str) -> User:
+    email = _validated_email(email)
     with session_factory() as session:
-        email = email.lower()
         user = session.scalar(select(User).where(User.email == email))
         if user is None:
             user = User(name=name, email=email, password_hash=hash_password(password))
