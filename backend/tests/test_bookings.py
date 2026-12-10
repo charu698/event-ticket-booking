@@ -153,3 +153,38 @@ def test_cancel_unknown_booking_returns_404(client, user_headers, clock):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Booking not found"
+
+
+def _add_seats(client, headers, event_id, seats):
+    return client.post(f"/api/events/{event_id}/add-seats", json={"seats": seats}, headers=headers)
+
+
+def test_admin_can_add_seats(client, admin_headers, event):
+    response = _add_seats(client, admin_headers, event["id"], 15)
+
+    assert response.status_code == 200
+    assert response.json()["seats_available"] == 25
+
+
+def test_adding_seats_reopens_a_sold_out_event(client, admin_headers, user_headers, event):
+    _book(client, user_headers, event["id"], 10)
+    _add_seats(client, admin_headers, event["id"], 2)
+
+    assert _book(client, user_headers, event["id"], 2).status_code == 201
+
+
+@pytest.mark.parametrize("seats", [0, -3, 2.5, "many"])
+def test_add_seats_rejects_invalid_counts(client, admin_headers, user_headers, event, seats):
+    response = _add_seats(client, admin_headers, event["id"], seats)
+
+    assert response.status_code == 422
+    assert "Seats must be a whole number of at least 1" in str(response.json()["detail"])
+    assert _seats_left(client, user_headers, event["id"]) == 10
+
+
+def test_add_seats_requires_admin(client, user_headers, event):
+    assert _add_seats(client, user_headers, event["id"], 5).status_code == 403
+
+
+def test_add_seats_to_unknown_event_returns_404(client, admin_headers, clock):
+    assert _add_seats(client, admin_headers, 999, 5).status_code == 404
