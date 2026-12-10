@@ -37,13 +37,14 @@ describe("AdminEventsPage", () => {
     await screen.findByText("Rock Night");
 
     await userEvent.click(screen.getByRole("button", { name: /new event/i }));
-    await userEvent.type(screen.getByLabelText(/code/i), "NEW-1");
-    await userEvent.type(screen.getByLabelText(/^name$/i), "New Show");
-    await userEvent.type(screen.getByLabelText(/venue/i), "Hall");
-    await userEvent.type(screen.getByLabelText(/date and time/i), "2099-01-01T10:00");
-    await userEvent.type(screen.getByLabelText(/price/i), "100");
-    await userEvent.type(screen.getByLabelText(/seats/i), "50");
-    await userEvent.click(screen.getByRole("button", { name: /save event/i }));
+    const form = within(screen.getByRole("dialog", { name: "New event" }));
+    await userEvent.type(form.getByLabelText(/code/i), "NEW-1");
+    await userEvent.type(form.getByLabelText(/^name$/i), "New Show");
+    await userEvent.type(form.getByLabelText(/venue/i), "Hall");
+    await userEvent.type(form.getByLabelText(/date and time/i), "2099-01-01T10:00");
+    await userEvent.type(form.getByLabelText(/price/i), "100");
+    await userEvent.type(form.getByLabelText(/seats/i), "50");
+    await userEvent.click(form.getByRole("button", { name: /save event/i }));
 
     expect(await screen.findByText("New Show")).toBeInTheDocument();
     expect(requestsTo(api, "POST", "/api/events")).toHaveLength(1);
