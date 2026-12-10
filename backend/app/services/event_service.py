@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -18,6 +20,14 @@ class EventService:
         self.db.add(event)
         self.db.commit()
         return event
+
+    def list_upcoming(self, now: datetime) -> list[Event]:
+        query = (
+            select(Event)
+            .where(Event.starts_at > as_naive_utc(now))
+            .order_by(Event.starts_at, Event.id)
+        )
+        return list(self.db.scalars(query))
 
     def _ensure_code_is_free(self, code: str) -> None:
         if self.db.scalar(select(Event).where(Event.code == code)):
